@@ -1,0 +1,76 @@
+name: Test
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        lua-version:
+          - 5.1
+          - 5.2
+          - 5.3
+          - 5.4
+          - 5.5
+          - luajit
+          - openresty
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Lua and LuaRocks
+        uses: luau-project/setup-lua@8f6d85e7d2cb9cdc47188dce050f05143ab7a8e6 # v1.1.1
+        with:
+          lua-version: ${{ matrix.lua-version }}
+
+      - name: Print Lua version
+        run: lua -v
+
+      - name: Print LuaRocks version
+        run: luarocks --version
+
+      - name: Print LuaRocks config
+        run: luarocks config
+
+      - name: Install ljsyscall (Unix)
+        if: ${{ runner.os != 'Windows' && (matrix.lua-version == 'luajit' || matrix.lua-version == 'openresty') }}
+        run: luarocks install ljsyscall
+
+      - name: Install LuaFileSystem
+        run: luarocks install luafilesystem
+
+      - name: Install lunitx
+        run: luarocks install lunitx
+
+      - name: Install LuaCov
+        run: luarocks install luacov
+
+      - name: Install lua-path using the development rockspec
+        run: luarocks make "rockspecs/lua-path-scm-0.rockspec"
+
+      - name: Run tests (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        working-directory: test
+        run: |
+          lua run.lua
+          lua -lluacov test_lfs.lua
+
+      - name: Run tests (Unix)
+        if: ${{ runner.os != 'Windows' }}
+        working-directory: test
+        run: |
+          lunit.sh run.lua
+          lua -lluacov test_lfs.lua
+
+      - name: Install LuaCov-coveralls
+        run: luarocks install luacov-coveralls
+
+      - name: Upload coverage report
+        working-directory: test
+        run: luacov-coveralls -t "${{ secrets.GITHUB_TOKEN }}"
