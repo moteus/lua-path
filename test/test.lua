@@ -350,7 +350,8 @@ function test_findfile()
   assert_nil(next(params))
 
   params = clone(files)
-  for f in path.each("./1/2/3/*.*") do
+  for file in path.each("./1/2/3/*.*") do
+    local f = file
     f = up(f)
     assert_not_nil(params[f], "unexpected: " .. f)
     params[f] = nil
@@ -377,7 +378,8 @@ function test_findfile()
   assert_nil(next(params))
 
   params = clone(files)
-  for f, sz in path.each("./1/2/3/*.*", "fz") do
+  for file, sz in path.each("./1/2/3/*.*", "fz") do
+    local f = file
     f = up(f)
     assert_not_nil(params[f], "unexpected: " .. f)
     assert_equal(5, sz)
